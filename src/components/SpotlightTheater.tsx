@@ -128,9 +128,9 @@ export function SpotlightTheater({
       <div className="relative z-10 flex items-center justify-between px-4 sm:px-8 py-4 border-b border-white/10 bg-black/35 backdrop-blur-md">
         <div className="flex items-center gap-3 min-w-0">
           <img
-            src="/logo-mark.png?v=2"
+            src="/logo-mark.png?v=3"
             alt=""
-            className="w-8 h-8 rounded-full object-cover shrink-0 shadow-[0_0_14px_rgba(214,32,60,0.6)]"
+            className="w-8 h-8 object-contain shrink-0 drop-shadow-[0_0_10px_rgba(214,32,60,0.65)]"
           />
           <div className="min-w-0">
             <p className="text-[11px] font-mono tracking-[0.22em] uppercase text-[#D4B276] truncate">

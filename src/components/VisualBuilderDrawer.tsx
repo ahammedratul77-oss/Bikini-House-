@@ -565,9 +565,9 @@ export function VisualBuilderDrawer({
             <div className="space-y-3">
               <div className="flex items-center gap-3 p-3 bg-[#140D10] border border-white/12">
                 <img
-                  src={siteConfig.customLogoUrl || '/logo-mark.png?v=2'}
+                  src={siteConfig.customLogoUrl || '/logo-mark.png?v=3'}
                   alt="Logo"
-                  className="w-12 h-12 rounded-full object-cover border border-[#D4B276]/50"
+                  className="w-12 h-12 object-contain"
                 />
                 <div className="flex-1 min-w-0">
                   <button

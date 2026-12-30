@@ -738,9 +738,9 @@ export function SiteCustomizerTab({
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center gap-4 p-4 bg-[#0C0709] border border-white/10">
                       <img
-                        src={siteConfig.customLogoUrl || '/logo-mark.png?v=2'}
+                        src={siteConfig.customLogoUrl || '/logo-mark.png?v=3'}
                         alt="Current brand logo"
-                        className="w-14 h-14 rounded-full object-cover border border-[#D4B276]/50 shrink-0"
+                        className="w-14 h-14 object-contain shrink-0"
                       />
                       <div className="flex-1 min-w-[200px]">
                         <p className="text-[13px] text-[#F5EFE8] font-medium">Custom Brand Logo Emblem</p>

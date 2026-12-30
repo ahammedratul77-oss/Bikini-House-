@@ -37,9 +37,9 @@ export function BrandLogo({
   return (
     <span className="inline-flex items-center gap-2.5 shrink-0 select-none">
       <img
-        src={customLogoUrl || '/logo-mark.png?v=2'}
+        src={customLogoUrl || '/logo-mark.png?v=3'}
         alt={`${primaryText} ${scriptText} emblem`}
-        className={`${iconDims} shrink-0 rounded-full object-cover shadow-[0_0_20px_rgba(214,32,60,0.52)]`}
+        className={`${iconDims} shrink-0 object-contain drop-shadow-[0_0_12px_rgba(214,32,60,0.6)]`}
         draggable={false}
       />
 
