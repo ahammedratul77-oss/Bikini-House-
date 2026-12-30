@@ -792,6 +792,7 @@ export default function App() {
         open={bagOpen}
         items={cart}
         products={allProducts}
+        siteConfig={siteConfig}
         onClose={() => setBagOpen(false)}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
@@ -808,7 +809,7 @@ export default function App() {
         onSelectProduct={setSelectedProduct}
       />
 
-      <InfoModal topic={infoTopic} onClose={() => setInfoTopic(null)} />
+      <InfoModal topic={infoTopic} siteConfig={siteConfig} onClose={() => setInfoTopic(null)} />
 
       <AdminPanel
         open={adminOpen}

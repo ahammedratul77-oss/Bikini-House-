@@ -60,7 +60,8 @@ export interface OrderRecord {
   subtotal: number;
   shipping: number;
   total: number;
-  paymentMethod: 'COD' | 'CARD';
+  paymentMethod: 'COD' | 'BKASH' | 'NAGAD' | 'ROCKET' | 'CARD';
+  paymentRef?: string;
   customer: {
     fullName: string;
     phone: string;
@@ -252,7 +253,7 @@ export interface SiteConfig {
   ageGateCta: string;
   ageGateBg: CustomMediaSlot;
 
-  // Footer
+  // Footer & Contact / Payment Info
   footerBio: string;
   footerCollectionsHeading: string;
   footerCareHeading: string;
@@ -260,6 +261,11 @@ export interface SiteConfig {
   footerNewsletterCopy: string;
   footerCopyright: string;
   footerBilling: string;
+  contactEmail: string;
+  contactHours: string;
+  bkashNumber: string;
+  nagadNumber: string;
+  rocketNumber: string;
 
   // Section Visibility & Reordering
   sectionOrder: SectionId[];
@@ -406,6 +412,11 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     'Invitation-only access to limited metallic drops, midnight velvet releases, and 18+ vault previews.',
   footerCopyright: '© 2026 BIKINI HOUSE · Adults Only 18+. All rights reserved.',
   footerBilling: 'Discreet billing: BH Atelier',
+  contactEmail: 'ahammedratul77@gmail.com',
+  contactHours: 'Mon–Sun · 10:00 AM – 10:00 PM',
+  bkashNumber: '',
+  nagadNumber: '',
+  rocketNumber: '',
 
   sectionOrder: [...DEFAULT_SECTION_ORDER],
   sections: {

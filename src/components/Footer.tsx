@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Flame, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, Flame, Mail, SlidersHorizontal } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import type { AmbienceMode, FilterKey, SiteConfig } from '../types';
 import type { InfoModalTopic } from './InfoModal';
@@ -28,9 +28,22 @@ export function Footer({
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
 
+  const contactEmail = siteConfig.contactEmail || 'ahammedratul77@gmail.com';
+  const paymentBadges = ['Cash on Delivery', 'bKash', 'Nagad', 'Rocket', 'Visa', 'Mastercard'];
+
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes('@')) return;
+    const clean = email.trim();
+    if (!clean || !clean.includes('@')) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('sexhouse_subscribers_v1') || '[]');
+      if (!saved.includes(clean)) {
+        saved.push(clean);
+        localStorage.setItem('sexhouse_subscribers_v1', JSON.stringify(saved));
+      }
+    } catch {
+      // ignore storage errors
+    }
     setSubscribed(true);
     setEmail('');
   };
@@ -130,6 +143,15 @@ export function Footer({
               <li>
                 <button
                   type="button"
+                  onClick={() => onOpenInfo('payment')}
+                  className="hover:text-[#F5EFE8] transition-colors cursor-pointer"
+                >
+                  Payment Methods
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
                   onClick={() => onOpenInfo('terms-18')}
                   className="hover:text-[#F5EFE8] transition-colors cursor-pointer"
                 >
@@ -156,8 +178,8 @@ export function Footer({
               {siteConfig.footerNewsletterCopy}
             </p>
             {subscribed ? (
-              <p className="text-[14px] text-[#F5EFE8] font-medium py-3 border-b border-[#C9A96E]">
-                Welcome — you are on the private list.
+              <p className="text-[14px] text-[#C9A96E] font-medium py-3 border-b border-[#C9A96E]">
+                Saved — you are on the private list.
               </p>
             ) : (
               <form
@@ -182,6 +204,42 @@ export function Footer({
                 </button>
               </form>
             )}
+
+            <div className="mt-5 pt-4 border-t border-white/10 space-y-1.5">
+              <p className="text-[11px] uppercase tracking-[0.12em] text-[#C9A96E]">
+                Direct Contact
+              </p>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="inline-flex items-center gap-2 text-[13px] text-[#F5EFE8] hover:text-[#C9A96E] transition-colors break-all"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#C9A96E] shrink-0" />
+                {contactEmail}
+              </a>
+            </div>
+          </div>
+        </div>
+
+        {/* Accepted Payment Methods Strip */}
+        <div className="py-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => onOpenInfo('payment')}
+            className="text-[11px] uppercase tracking-[0.14em] text-[#C9A96E] hover:text-[#F5EFE8] transition-colors cursor-pointer"
+          >
+            Accepted Payment Methods
+          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {paymentBadges.map((method) => (
+              <button
+                key={method}
+                type="button"
+                onClick={() => onOpenInfo('payment')}
+                className="px-2.5 py-1 bg-[#140C0E] border border-white/12 hover:border-[#C9A96E]/60 text-[11px] font-mono tracking-[0.06em] text-[#E6DDD5] transition-colors cursor-pointer"
+              >
+                {method}
+              </button>
+            ))}
           </div>
         </div>
 

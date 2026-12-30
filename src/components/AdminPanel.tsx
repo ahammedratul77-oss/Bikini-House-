@@ -382,7 +382,7 @@ export function AdminPanel({
 
         newItems.push({
           id: productId,
-          sku: `SH-VIP-${String(customProducts.length + idx + 1).padStart(3, '0')}`,
+          sku: `BH-VIP-${String(customProducts.length + idx + 1).padStart(3, '0')}`,
           name:
             item.name.trim() ||
             `${item.mediaType === 'video' ? 'Vault Film' : 'Vault Piece'} #${customProducts.length + idx + 1}`,
@@ -1409,8 +1409,21 @@ export function AdminPanel({
                           ${order.total}
                         </p>
                         <p className="text-[11px] uppercase tracking-[0.08em] text-[#E05260]">
-                          {order.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card'}
+                          {order.paymentMethod === 'COD'
+                            ? 'Cash on Delivery'
+                            : order.paymentMethod === 'BKASH'
+                              ? 'bKash'
+                              : order.paymentMethod === 'NAGAD'
+                                ? 'Nagad'
+                                : order.paymentMethod === 'ROCKET'
+                                  ? 'Rocket'
+                                  : 'Card'}
                         </p>
+                        {order.paymentRef && (
+                          <p className="text-[10px] font-mono text-[#D4B276]">
+                            Ref: {order.paymentRef}
+                          </p>
+                        )}
                       </div>
                     </div>
                     <div className="space-y-1 text-[13px] text-[#C6BCB3]">

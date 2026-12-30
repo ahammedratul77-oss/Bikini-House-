@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ArrowLeft, CheckCircle2, Minus, Plus, Trash2, X } from 'lucide-react';
 import { FLAT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from '../data/products';
-import type { CartItem, OrderRecord, Product } from '../types';
+import type { CartItem, OrderRecord, Product, SiteConfig } from '../types';
 
 interface BagDrawerProps {
   open: boolean;
   items: CartItem[];
   products: Product[];
+  siteConfig?: SiteConfig;
   onClose: () => void;
   onUpdateQty: (productId: string, size: string, delta: number) => void;
   onRemoveItem: (productId: string, size: string) => void;
@@ -20,6 +21,7 @@ export function BagDrawer({
   open,
   items,
   products,
+  siteConfig,
   onClose,
   onUpdateQty,
   onRemoveItem,
@@ -27,7 +29,8 @@ export function BagDrawer({
   recentOrder,
 }: BagDrawerProps) {
   const [step, setStep] = useState<DrawerStep>('bag');
-  const [paymentMethod, setPaymentMethod] = useState<'COD' | 'CARD'>('COD');
+  const [paymentMethod, setPaymentMethod] = useState<OrderRecord['paymentMethod']>('COD');
+  const [paymentRef, setPaymentRef] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -63,7 +66,7 @@ export function BagDrawer({
       return;
     }
     setFormError('');
-    const orderNumber = `SH-${Math.floor(1000 + Math.random() * 9000)}`;
+    const orderNumber = `BH-${Math.floor(1000 + Math.random() * 9000)}`;
     const order: OrderRecord = {
       orderNumber,
       createdAt: new Date().toLocaleDateString('en-US', {
@@ -83,6 +86,7 @@ export function BagDrawer({
       shipping,
       total,
       paymentMethod,
+      paymentRef: paymentRef.trim() || undefined,
       customer: {
         fullName: fullName.trim(),
         phone: phone.trim(),
@@ -94,6 +98,7 @@ export function BagDrawer({
     };
     setPlacedOrder(order);
     onCompleteOrder(order);
+    setPaymentRef('');
     setStep('confirmed');
   };
 
@@ -335,38 +340,74 @@ export function BagDrawer({
                 </div>
               </div>
 
-              <div className="pt-4">
-                <p className="text-[12px] font-medium text-[#F5EFE8] mb-2">
+              <div className="pt-4 space-y-3">
+                <p className="text-[12px] font-medium text-[#F5EFE8]">
                   Payment Method
                 </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('COD')}
-                    className={`h-11 px-3 text-[13px] font-medium border transition-colors cursor-pointer ${
-                      paymentMethod === 'COD'
-                        ? 'bg-[#F5EFE8] text-[#0A0909] border-[#F5EFE8]'
-                        : 'bg-[#181414] text-[#F5EFE8] border-white/15'
-                    }`}
-                  >
-                    Cash on Delivery
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaymentMethod('CARD')}
-                    className={`h-11 px-3 text-[13px] font-medium border transition-colors cursor-pointer ${
-                      paymentMethod === 'CARD'
-                        ? 'bg-[#F5EFE8] text-[#0A0909] border-[#F5EFE8]'
-                        : 'bg-[#181414] text-[#F5EFE8] border-white/15'
-                    }`}
-                  >
-                    Card (Pay Later)
-                  </button>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {(
+                    [
+                      ['COD', 'Cash on Delivery'],
+                      ['BKASH', 'bKash'],
+                      ['NAGAD', 'Nagad'],
+                      ['ROCKET', 'Rocket'],
+                      ['CARD', 'Visa / Card'],
+                    ] as const
+                  ).map(([code, label]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setPaymentMethod(code)}
+                      className={`h-10 px-2.5 text-[12px] font-medium border transition-colors cursor-pointer ${
+                        paymentMethod === code
+                          ? 'bg-[#F5EFE8] text-[#0A0909] border-[#F5EFE8]'
+                          : 'bg-[#181414] text-[#F5EFE8] border-white/15 hover:border-[#C9A96E]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
-                <p className="text-[12px] text-[#A69C93] mt-2">
+
+                {(paymentMethod === 'BKASH' ||
+                  paymentMethod === 'NAGAD' ||
+                  paymentMethod === 'ROCKET') && (
+                  <div className="p-3 bg-[#181414] border border-[#C9A96E]/35 space-y-2">
+                    <p className="text-[12px] text-[#C9A96E]">
+                      {(() => {
+                        const num =
+                          paymentMethod === 'BKASH'
+                            ? siteConfig?.bkashNumber
+                            : paymentMethod === 'NAGAD'
+                              ? siteConfig?.nagadNumber
+                              : siteConfig?.rocketNumber;
+                        const label =
+                          paymentMethod === 'BKASH'
+                            ? 'bKash'
+                            : paymentMethod === 'NAGAD'
+                              ? 'Nagad'
+                              : 'Rocket';
+                        return num?.trim()
+                          ? `Send $${total} to ${label}: ${num.trim()}`
+                          : `${label} merchant number will be sent by ${siteConfig?.contactEmail || 'ahammedratul77@gmail.com'}.`;
+                      })()}
+                    </p>
+                    <input
+                      type="text"
+                      value={paymentRef}
+                      onChange={(e) => setPaymentRef(e.target.value)}
+                      placeholder="Transaction ID (TrxID) or sender number (optional)"
+                      className="w-full h-9 px-3 bg-[#0E0B0B] border border-white/15 text-[12px] text-[#F5EFE8] focus:border-[#C9A96E]"
+                    />
+                  </div>
+                )}
+
+                <p className="text-[12px] text-[#A69C93]">
                   {paymentMethod === 'COD'
                     ? 'Pay in cash upon discreet delivery. Exact total shown below.'
-                    : 'No card is charged in this storefront preview. Order confirmation is saved locally.'}
+                    : paymentMethod === 'CARD'
+                      ? `Select card preference — concierge (${siteConfig?.contactEmail || 'ahammedratul77@gmail.com'}) will confirm discreetly.`
+                      : 'Enter your TrxID if already paid, or confirm after receiving payment details.'}
                 </p>
               </div>
 
@@ -390,7 +431,17 @@ export function BagDrawer({
                     Preparing your shipment
                   </h3>
                   <p className="text-[13px] text-[#A69C93] mt-1">
-                    Saved for {activeOrder.customer.fullName} ({activeOrder.paymentMethod === 'COD' ? 'Cash on Delivery' : 'Card'}).
+                    Saved for {activeOrder.customer.fullName} (
+                    {activeOrder.paymentMethod === 'COD'
+                      ? 'Cash on Delivery'
+                      : activeOrder.paymentMethod === 'BKASH'
+                        ? 'bKash'
+                        : activeOrder.paymentMethod === 'NAGAD'
+                          ? 'Nagad'
+                          : activeOrder.paymentMethod === 'ROCKET'
+                            ? 'Rocket'
+                            : 'Card'}
+                    {activeOrder.paymentRef ? ` · ${activeOrder.paymentRef}` : ''}).
                   </p>
                 </div>
               </div>
@@ -456,7 +507,7 @@ export function BagDrawer({
         {step === 'checkout' && (
           <div className="px-6 py-5 border-t border-white/12 bg-[#0D0B0B] shrink-0 space-y-3">
             <div className="flex justify-between text-[15px] font-medium">
-              <span>Order Total ({paymentMethod === 'COD' ? 'COD' : 'Card'})</span>
+              <span>Order Total ({paymentMethod})</span>
               <span className="tabular-nums">${total}</span>
             </div>
             <button

@@ -1063,6 +1063,44 @@ export function VisualBuilderDrawer({
                   className={INPUT_CLS}
                 />
               </div>
+              <div className="pt-2 border-t border-white/10 space-y-2.5">
+                <p className={LABEL_CLS}>Contact &amp; Payment Numbers</p>
+                <input
+                  type="email"
+                  value={siteConfig.contactEmail}
+                  onChange={(e) => patch({ contactEmail: e.target.value })}
+                  placeholder="Contact email"
+                  className={INPUT_CLS}
+                />
+                <input
+                  type="text"
+                  value={siteConfig.contactHours}
+                  onChange={(e) => patch({ contactHours: e.target.value })}
+                  placeholder="Support hours"
+                  className={INPUT_CLS}
+                />
+                <input
+                  type="text"
+                  value={siteConfig.bkashNumber}
+                  onChange={(e) => patch({ bkashNumber: e.target.value })}
+                  placeholder="bKash Number (optional)"
+                  className={INPUT_CLS}
+                />
+                <input
+                  type="text"
+                  value={siteConfig.nagadNumber}
+                  onChange={(e) => patch({ nagadNumber: e.target.value })}
+                  placeholder="Nagad Number (optional)"
+                  className={INPUT_CLS}
+                />
+                <input
+                  type="text"
+                  value={siteConfig.rocketNumber}
+                  onChange={(e) => patch({ rocketNumber: e.target.value })}
+                  placeholder="Rocket Number (optional)"
+                  className={INPUT_CLS}
+                />
+              </div>
             </div>
           )}
 
