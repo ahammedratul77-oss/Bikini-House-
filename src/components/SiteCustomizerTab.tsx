@@ -1132,6 +1132,80 @@ export function SiteCustomizerTab({
                           className={inputCls}
                         />
                       </div>
+                      <div>
+                        <label className={labelCls}>Collection Eyebrow</label>
+                        <input
+                          type="text"
+                          value={siteConfig.collectionEyebrow}
+                          onChange={(e) => patch({ collectionEyebrow: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                      <div>
+                        <label className={labelCls}>Collection Main Title</label>
+                        <input
+                          type="text"
+                          value={siteConfig.collectionTitle}
+                          onChange={(e) => patch({ collectionTitle: e.target.value })}
+                          className={inputCls}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/10 space-y-3">
+                      <p className={labelCls}>Contact &amp; Payment Numbers (Shown in Checkout, Footer &amp; Contact)</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className={labelCls}>Contact Email</label>
+                          <input
+                            type="email"
+                            value={siteConfig.contactEmail}
+                            onChange={(e) => patch({ contactEmail: e.target.value })}
+                            placeholder="ahammedratul77@gmail.com"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Support Hours</label>
+                          <input
+                            type="text"
+                            value={siteConfig.contactHours}
+                            onChange={(e) => patch({ contactHours: e.target.value })}
+                            placeholder="Mon–Sun · 10:00 AM – 10:00 PM"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>bKash Number</label>
+                          <input
+                            type="text"
+                            value={siteConfig.bkashNumber}
+                            onChange={(e) => patch({ bkashNumber: e.target.value })}
+                            placeholder="01XXXXXXXXX"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Nagad Number</label>
+                          <input
+                            type="text"
+                            value={siteConfig.nagadNumber}
+                            onChange={(e) => patch({ nagadNumber: e.target.value })}
+                            placeholder="01XXXXXXXXX"
+                            className={inputCls}
+                          />
+                        </div>
+                        <div>
+                          <label className={labelCls}>Rocket Number</label>
+                          <input
+                            type="text"
+                            value={siteConfig.rocketNumber}
+                            onChange={(e) => patch({ rocketNumber: e.target.value })}
+                            placeholder="01XXXXXXXXX"
+                            className={inputCls}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}

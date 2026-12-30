@@ -17,8 +17,10 @@ import {
   Upload,
   X,
   Check,
+  Copy,
   Eye,
   EyeOff,
+  Mail,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { ElementsTab } from './ElementsTab';
@@ -142,6 +144,22 @@ export function AdminPanel({
   const [catalogCatFilter, setCatalogCatFilter] = useState<string>('All');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [subscribers, setSubscribers] = useState<string[]>([]);
+  const [inquiries, setInquiries] = useState<
+    { id: string; name: string; email: string; message: string; createdAt: string }[]
+  >([]);
+
+  useEffect(() => {
+    if (!open) return;
+    try {
+      const savedSubs = JSON.parse(localStorage.getItem('sexhouse_subscribers_v1') || '[]');
+      if (Array.isArray(savedSubs)) setSubscribers(savedSubs);
+      const savedInq = JSON.parse(localStorage.getItem('sexhouse_inquiries_v1') || '[]');
+      if (Array.isArray(savedInq)) setInquiries(savedInq);
+    } catch {
+      // ignore storage errors
+    }
+  }, [open, tab]);
 
   // Collections state
   const [newCollectionName, setNewCollectionName] = useState('');
@@ -532,9 +550,9 @@ export function AdminPanel({
     },
     {
       key: 'orders',
-      label: 'Orders',
+      label: 'Orders & Inbox',
       icon: <ShoppingBag className="w-4 h-4" />,
-      count: orders.length,
+      count: orders.length + inquiries.length,
     },
     { key: 'backup', label: 'Backup', icon: <Download className="w-4 h-4" /> },
   ];
@@ -1375,70 +1393,199 @@ export function AdminPanel({
             </div>
           )}
 
-          {/* TAB 4: ORDERS LOG */}
+          {/* TAB 4: ORDERS & INBOX */}
           {tab === 'orders' && (
-            <div className="space-y-4">
-              {orders.length === 0 ? (
-                <div className="py-20 text-center bg-[#100A0C] border border-white/10">
-                  <ShoppingBag className="w-8 h-8 text-[#C9A96E] mx-auto mb-3" />
-                  <p className="font-display text-2xl text-[#F5EFE8]">No orders logged yet</p>
-                  <p className="text-[13px] text-[#A69C93] mt-2">
-                    Orders placed through the storefront bag appear here automatically.
-                  </p>
-                </div>
-              ) : (
-                orders.map((order) => (
-                  <div
-                    key={order.orderNumber}
-                    className="p-5 bg-[#100A0C] border border-white/10 space-y-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
-                      <div>
-                        <p className="font-mono text-[13px] text-[#C9A96E]">
-                          #{order.orderNumber} · {order.createdAt}
-                        </p>
-                        <p className="text-[14px] text-[#F5EFE8] mt-0.5">
-                          {order.customer.fullName} — {order.customer.phone}
-                        </p>
-                        <p className="text-[12px] text-[#A69C93]">
-                          {order.customer.address}, {order.customer.city} {order.customer.postalCode}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="font-mono text-[18px] text-[#F5EFE8] tabular-nums">
-                          ${order.total}
-                        </p>
-                        <p className="text-[11px] uppercase tracking-[0.08em] text-[#E05260]">
-                          {order.paymentMethod === 'COD'
-                            ? 'Cash on Delivery'
-                            : order.paymentMethod === 'BKASH'
-                              ? 'bKash'
-                              : order.paymentMethod === 'NAGAD'
-                                ? 'Nagad'
-                                : order.paymentMethod === 'ROCKET'
-                                  ? 'Rocket'
-                                  : 'Card'}
-                        </p>
-                        {order.paymentRef && (
-                          <p className="text-[10px] font-mono text-[#D4B276]">
-                            Ref: {order.paymentRef}
+            <div className="space-y-8">
+              <div className="space-y-4">
+                <p className="text-[12px] uppercase tracking-[0.14em] text-[#D4B276]">
+                  Orders ({orders.length})
+                </p>
+                {orders.length === 0 ? (
+                  <div className="py-16 text-center bg-[#100A0C] border border-white/10">
+                    <ShoppingBag className="w-8 h-8 text-[#C9A96E] mx-auto mb-3" />
+                    <p className="font-display text-2xl text-[#F5EFE8]">No orders logged yet</p>
+                    <p className="text-[13px] text-[#A69C93] mt-2">
+                      Orders placed through the storefront bag appear here automatically.
+                    </p>
+                  </div>
+                ) : (
+                  orders.map((order) => (
+                    <div
+                      key={order.orderNumber}
+                      className="p-5 bg-[#100A0C] border border-white/10 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                        <div>
+                          <p className="font-mono text-[13px] text-[#C9A96E]">
+                            #{order.orderNumber} · {order.createdAt}
                           </p>
-                        )}
+                          <p className="text-[14px] text-[#F5EFE8] mt-0.5">
+                            {order.customer.fullName} — {order.customer.phone}
+                            {order.customer.email ? ` · ${order.customer.email}` : ''}
+                          </p>
+                          <p className="text-[12px] text-[#A69C93]">
+                            {order.customer.address}, {order.customer.city} {order.customer.postalCode}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-mono text-[18px] text-[#F5EFE8] tabular-nums">
+                            ${order.total}
+                          </p>
+                          {order.discount && order.discount > 0 && (
+                            <p className="text-[10px] font-mono text-[#D4B276]">
+                              {order.promoCode}: −${order.discount}
+                            </p>
+                          )}
+                          <p className="text-[11px] uppercase tracking-[0.08em] text-[#E05260]">
+                            {order.paymentMethod === 'COD'
+                              ? 'Cash on Delivery'
+                              : order.paymentMethod === 'BKASH'
+                                ? 'bKash'
+                                : order.paymentMethod === 'NAGAD'
+                                  ? 'Nagad'
+                                  : order.paymentMethod === 'ROCKET'
+                                    ? 'Rocket'
+                                    : 'Card'}
+                          </p>
+                          {order.paymentRef && (
+                            <p className="text-[10px] font-mono text-[#D4B276]">
+                              Ref: {order.paymentRef}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="space-y-1 text-[13px] text-[#C6BCB3]">
+                        {order.items.map((it, idx) => (
+                          <div key={idx} className="flex justify-between gap-4">
+                            <span>
+                              {it.quantity}× {it.name} ({it.size})
+                            </span>
+                            <span className="font-mono tabular-nums">${it.price * it.quantity}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                    <div className="space-y-1 text-[13px] text-[#C6BCB3]">
-                      {order.items.map((it, idx) => (
-                        <div key={idx} className="flex justify-between gap-4">
-                          <span>
-                            {it.quantity}× {it.name} ({it.size})
-                          </span>
-                          <span className="font-mono tabular-nums">${it.price * it.quantity}</span>
+                  ))
+                )}
+              </div>
+
+              {/* Customer Inquiries Inbox */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-4 border-t border-white/10">
+                <div className="p-5 bg-[#100A0C] border border-white/10 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] uppercase tracking-[0.14em] text-[#D4B276]">
+                      Customer Inquiries ({inquiries.length})
+                    </p>
+                    {inquiries.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInquiries([]);
+                          try {
+                            localStorage.removeItem('sexhouse_inquiries_v1');
+                          } catch {
+                            // ignore
+                          }
+                          flashStatus('Cleared customer inquiries.');
+                        }}
+                        className="text-[11px] text-[#A69C93] hover:text-[#FF4260] cursor-pointer"
+                      >
+                        Clear All
+                      </button>
+                    )}
+                  </div>
+                  {inquiries.length === 0 ? (
+                    <p className="text-[13px] text-[#A69C93]">
+                      Messages submitted through the Contact Concierge modal appear here.
+                    </p>
+                  ) : (
+                    <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                      {inquiries.map((inq) => (
+                        <div
+                          key={inq.id}
+                          className="p-3.5 bg-[#160E11] border border-white/10 space-y-1.5 text-[13px]"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-medium text-[#F5EFE8]">{inq.name}</span>
+                            <span className="text-[11px] font-mono text-[#A69C93]">
+                              {new Date(inq.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                          {inq.email && (
+                            <p className="text-[12px] text-[#D4B276]">{inq.email}</p>
+                          )}
+                          <p className="text-[#C6BCB3] leading-[1.5]">{inq.message}</p>
+                          {inq.email && (
+                            <a
+                              href={`mailto:${inq.email}?subject=${encodeURIComponent('Re: BIKINI HOUSE Inquiry')}`}
+                              className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.08em] text-[#FF4260] hover:text-[#F5EFE8] pt-1"
+                            >
+                              <Mail className="w-3 h-3" /> Reply via Email
+                            </a>
+                          )}
                         </div>
                       ))}
                     </div>
+                  )}
+                </div>
+
+                {/* Private List Subscribers */}
+                <div className="p-5 bg-[#100A0C] border border-white/10 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] uppercase tracking-[0.14em] text-[#D4B276]">
+                      Private List Subscribers ({subscribers.length})
+                    </p>
+                    {subscribers.length > 0 && (
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void navigator.clipboard?.writeText(subscribers.join(', '));
+                            flashStatus('Copied all subscriber emails.');
+                          }}
+                          className="inline-flex items-center gap-1 text-[11px] text-[#D4B276] hover:text-[#F5EFE8] cursor-pointer"
+                        >
+                          <Copy className="w-3 h-3" /> Copy All
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSubscribers([]);
+                            try {
+                              localStorage.removeItem('sexhouse_subscribers_v1');
+                            } catch {
+                              // ignore
+                            }
+                            flashStatus('Cleared subscriber list.');
+                          }}
+                          className="text-[11px] text-[#A69C93] hover:text-[#FF4260] cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    )}
                   </div>
-                ))
-              )}
+                  {subscribers.length === 0 ? (
+                    <p className="text-[13px] text-[#A69C93]">
+                      Emails submitted in the Footer Private List signup appear here.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-white/8 max-h-[340px] overflow-y-auto text-[13px]">
+                      {subscribers.map((email) => (
+                        <li key={email} className="py-2 flex items-center justify-between gap-2">
+                          <span className="text-[#F5EFE8] truncate">{email}</span>
+                          <a
+                            href={`mailto:${email}`}
+                            className="text-[11px] text-[#D4B276] hover:text-[#F5EFE8] shrink-0"
+                          >
+                            Email
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 

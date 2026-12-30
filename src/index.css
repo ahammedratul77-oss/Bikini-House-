@@ -141,15 +141,15 @@
 .hero-aura {
   background:
     radial-gradient(
-      ellipse 70% 68% at 72% 40%,
-      rgba(218, 22, 52, 0.46) 0%,
-      rgba(136, 10, 30, 0.28) 40%,
-      rgba(212, 178, 118, 0.09) 58%,
-      transparent 82%
+      ellipse 72% 70% at 72% 38%,
+      rgba(228, 22, 54, 0.52) 0%,
+      rgba(142, 10, 30, 0.34) 42%,
+      rgba(212, 178, 118, 0.12) 60%,
+      transparent 84%
     ),
     radial-gradient(
-      ellipse 52% 52% at 8% 82%,
-      rgba(176, 18, 42, 0.32) 0%,
+      ellipse 56% 54% at 8% 82%,
+      rgba(186, 18, 44, 0.36) 0%,
       transparent 72%
     );
 }
@@ -157,52 +157,52 @@
 .vault-aura {
   background:
     radial-gradient(
-      ellipse 64% 58% at 50% 0%,
-      rgba(208, 20, 48, 0.4) 0%,
-      rgba(110, 8, 24, 0.2) 48%,
-      transparent 80%
+      ellipse 68% 62% at 50% 0%,
+      rgba(222, 20, 50, 0.46) 0%,
+      rgba(118, 8, 26, 0.24) 48%,
+      transparent 82%
     );
 }
 
 .mood-aura {
   background:
     radial-gradient(
-      ellipse 62% 72% at 50% 50%,
-      rgba(205, 18, 46, 0.36) 0%,
-      rgba(95, 8, 22, 0.14) 54%,
-      transparent 76%
+      ellipse 66% 74% at 50% 50%,
+      rgba(218, 18, 48, 0.42) 0%,
+      rgba(102, 8, 24, 0.18) 54%,
+      transparent 78%
     );
 }
 
 /* Crimson Chamber deep velvet mood */
 .ambience-crimson {
-  background-color: #140307 !important;
+  background-color: #120206 !important;
 }
 
 .ambience-crimson section {
-  background-color: #140307;
+  background-color: #120206;
 }
 
 .ambience-crimson header {
-  background-color: rgba(18, 4, 8, 0.92);
+  background-color: rgba(16, 3, 7, 0.94);
 }
 
 .ambience-crimson footer {
-  background-color: #0D0205;
+  background-color: #0B0204;
 }
 
 .ambience-crimson .hero-aura {
   background:
     radial-gradient(
-      ellipse 78% 74% at 72% 40%,
-      rgba(242, 26, 58, 0.56) 0%,
-      rgba(158, 10, 32, 0.38) 44%,
-      rgba(212, 178, 118, 0.12) 62%,
-      transparent 85%
+      ellipse 80% 76% at 72% 38%,
+      rgba(248, 26, 60, 0.62) 0%,
+      rgba(164, 10, 34, 0.42) 45%,
+      rgba(212, 178, 118, 0.14) 63%,
+      transparent 86%
     ),
     radial-gradient(
-      ellipse 62% 62% at 8% 84%,
-      rgba(208, 18, 44, 0.42) 0%,
+      ellipse 64% 64% at 8% 84%,
+      rgba(214, 18, 46, 0.46) 0%,
       transparent 74%
     );
 }
@@ -211,30 +211,41 @@
 .ambience-crimson .mood-aura {
   background:
     radial-gradient(
-      ellipse 70% 66% at 50% 10%,
-      rgba(235, 22, 54, 0.48) 0%,
-      rgba(128, 8, 26, 0.3) 50%,
-      transparent 84%
+      ellipse 72% 68% at 50% 10%,
+      rgba(242, 22, 56, 0.52) 0%,
+      rgba(134, 8, 28, 0.34) 50%,
+      transparent 85%
     );
 }
 
 /* Seductive crimson-halo hover glow on luxury portrait cards */
 .lust-card {
-  transition: border-color 320ms ease, box-shadow 360ms ease, transform 360ms ease;
+  transition: border-color 300ms ease, box-shadow 340ms ease, transform 340ms ease;
 }
 
 .lust-card:hover {
-  border-color: rgba(214, 32, 60, 0.85);
-  box-shadow: 0 12px 34px -10px rgba(214, 32, 60, 0.42), 0 0 0 1px rgba(212, 178, 118, 0.28);
+  border-color: rgba(230, 34, 64, 0.9);
+  box-shadow:
+    0 16px 40px -12px rgba(214, 32, 60, 0.5),
+    0 0 0 1px rgba(212, 178, 118, 0.34);
 }
 
 .crimson-glow-btn {
-  box-shadow: 0 0 28px -6px rgba(214, 32, 60, 0.55);
-  transition: background-color 220ms ease, box-shadow 260ms ease, transform 200ms ease;
+  box-shadow: 0 0 32px -6px rgba(224, 32, 62, 0.62);
+  transition: background-color 200ms ease, box-shadow 240ms ease, transform 180ms ease;
 }
 
 .crimson-glow-btn:hover {
-  box-shadow: 0 0 38px -2px rgba(235, 38, 68, 0.78);
+  box-shadow: 0 0 42px -2px rgba(245, 42, 74, 0.85);
+}
+
+.gold-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 178, 118, 0.48) 50%,
+    transparent 100%
+  );
 }
 
 .marquee-track {

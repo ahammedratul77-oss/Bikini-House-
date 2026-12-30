@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil, ShoppingBag } from 'lucide-react';
 import { AdminPanel } from './components/AdminPanel';
 import { AgeGate } from './components/AgeGate';
 import { BagDrawer } from './components/BagDrawer';
-import { CollectionSection } from './components/CollectionSection';
+import {
+  CollectionSection,
+  type HighlightTagKey,
+  type PriceRangeKey,
+} from './components/CollectionSection';
 import { CustomBlocksRenderer } from './components/CustomBlocksRenderer';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
@@ -13,9 +17,11 @@ import { LookbookSection } from './components/LookbookSection';
 import { MidnightPoolBanner } from './components/MidnightPoolBanner';
 import { MoodBanner } from './components/MoodBanner';
 import { ProductModal } from './components/ProductModal';
+import { RecentlyViewedStrip } from './components/RecentlyViewedStrip';
 import { RunwayStrip } from './components/RunwayStrip';
 import { SearchOverlay } from './components/SearchOverlay';
 import { SpotlightTheater } from './components/SpotlightTheater';
+import { TrustStrip } from './components/TrustStrip';
 import { VaultSection } from './components/VaultSection';
 import { VelvetCursorGlow } from './components/VelvetCursorGlow';
 import { VisualBuilderDrawer } from './components/VisualBuilderDrawer';
@@ -53,6 +59,7 @@ const STORAGE_KEYS = {
   orders: 'sexhouse_orders_v1',
   ageVerified: 'sexhouse_age_verified_v1',
   ambience: 'sexhouse_ambience_v1',
+  recentlyViewed: 'sexhouse_recently_viewed_v1',
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -66,6 +73,8 @@ function readStorage<T>(key: string, fallback: T): T {
 
 export default function App() {
   const [activeFilter, setActiveFilter] = useState<FilterKey>('All');
+  const [tagFilter, setTagFilter] = useState<HighlightTagKey>('all');
+  const [priceFilter, setPriceFilter] = useState<PriceRangeKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [gridCols, setGridCols] = useState<3 | 4>(4);
@@ -96,9 +105,13 @@ export default function App() {
     readStorage(STORAGE_KEYS.ageVerified, false)
   );
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() =>
+    readStorage<string[]>(STORAGE_KEYS.recentlyViewed, [])
+  );
   const [theaterOpen, setTheaterOpen] = useState(false);
   const [theaterStartId, setTheaterStartId] = useState<string | null>(null);
   const [bagOpen, setBagOpen] = useState(false);
+  const [bagInitialStep, setBagInitialStep] = useState<'bag' | 'checkout'>('bag');
   const [searchOpen, setSearchOpen] = useState(false);
   const [infoTopic, setInfoTopic] = useState<InfoModalTopic>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -167,6 +180,17 @@ export default function App() {
     }
   }, [orders]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.recentlyViewed,
+        JSON.stringify(recentlyViewedIds)
+      );
+    } catch {
+      // ignore
+    }
+  }, [recentlyViewedIds]);
+
   const showToast = (message: string) => {
     setToast(message);
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
@@ -211,6 +235,17 @@ export default function App() {
             : product.category === activeFilter;
 
       if (!matchesFilter) return false;
+
+      if (tagFilter === 'film') {
+        if (product.mediaType !== 'video') return false;
+      } else if (tagFilter !== 'all') {
+        if (product.tag !== tagFilter) return false;
+      }
+
+      if (priceFilter === 'under-100' && product.price >= 100) return false;
+      if (priceFilter === '100-180' && (product.price < 100 || product.price > 180)) return false;
+      if (priceFilter === 'over-180' && product.price <= 180) return false;
+
       if (!q) return true;
 
       return (
@@ -242,7 +277,7 @@ export default function App() {
         sorted.sort((a, b) => a.featuredOrder - b.featuredOrder);
     }
     return sorted;
-  }, [liveProducts, activeFilter, searchQuery, sortBy, wishlist]);
+  }, [liveProducts, activeFilter, tagFilter, priceFilter, searchQuery, sortBy, wishlist]);
 
   const vaultProducts = useMemo(() => {
     const customVault = liveProducts.filter((p) => p.isCustom && p.inVault);
@@ -285,6 +320,15 @@ export default function App() {
       .slice(0, 4);
   }, [liveProducts, selectedProduct]);
 
+  const recentlyViewedProducts = useMemo(
+    () =>
+      recentlyViewedIds
+        .map((id) => liveProducts.find((p) => p.id === id))
+        .filter((p): p is Product => Boolean(p))
+        .slice(0, 6),
+    [recentlyViewedIds, liveProducts]
+  );
+
   const cartCount = useMemo(
     () => cart.reduce((sum, item) => sum + item.quantity, 0),
     [cart]
@@ -304,6 +348,15 @@ export default function App() {
     scrollToSection(targetId);
   };
 
+  const handleInspectProduct = (product: Product | null) => {
+    setSelectedProduct(product);
+    if (product) {
+      setRecentlyViewedIds((prev) =>
+        [product.id, ...prev.filter((id) => id !== product.id)].slice(0, 8)
+      );
+    }
+  };
+
   const handleAddToBag = (product: Product, size: string) => {
     setCart((prev) => {
       const idx = prev.findIndex((i) => i.productId === product.id && i.size === size);
@@ -313,6 +366,19 @@ export default function App() {
       return [...prev, { productId: product.id, size, quantity: 1 }];
     });
     showToast(`Added ${product.name} (${size}) to bag`);
+  };
+
+  const handleBuyNow = (product: Product, size: string) => {
+    setCart((prev) => {
+      const idx = prev.findIndex((i) => i.productId === product.id && i.size === size);
+      if (idx >= 0) {
+        return prev.map((i, k) => (k === idx ? { ...i, quantity: i.quantity + 1 } : i));
+      }
+      return [...prev, { productId: product.id, size, quantity: 1 }];
+    });
+    setSelectedProduct(null);
+    setBagInitialStep('checkout');
+    setBagOpen(true);
   };
 
   const handleUpdateQty = (productId: string, size: string, delta: number) => {
@@ -350,7 +416,7 @@ export default function App() {
 
   const handleOpenProductById = (id: string) => {
     const found = liveProducts.find((p) => p.id === id);
-    if (found) setSelectedProduct(found);
+    if (found) handleInspectProduct(found);
   };
 
   const handleOpenTheater = (productId?: string) => {
@@ -363,7 +429,7 @@ export default function App() {
     const idx = liveProducts.findIndex((p) => p.id === selectedProduct.id);
     if (idx < 0) return;
     const nextIdx = (idx + dir + liveProducts.length) % liveProducts.length;
-    setSelectedProduct(liveProducts[nextIdx]);
+    handleInspectProduct(liveProducts[nextIdx]);
   };
 
   const handleConfirmAge = () => {
@@ -607,7 +673,7 @@ export default function App() {
               <VaultSection
                 vaultProducts={vaultProducts}
                 siteConfig={siteConfig}
-                onOpenDetail={setSelectedProduct}
+                onOpenDetail={handleInspectProduct}
                 onExploreAll={(filter) => handleSelectNav(filter, 'collection')}
               />
             )
@@ -624,18 +690,22 @@ export default function App() {
                 categories={allCategories}
                 categoryCounts={categoryCounts}
                 activeFilter={activeFilter}
+                tagFilter={tagFilter}
+                priceFilter={priceFilter}
                 searchQuery={searchQuery}
                 sortBy={sortBy}
                 gridCols={gridCols}
                 wishlistIds={wishlist}
                 siteConfig={siteConfig}
                 onFilterChange={setActiveFilter}
+                onTagFilterChange={setTagFilter}
+                onPriceFilterChange={setPriceFilter}
                 onSearchChange={setSearchQuery}
                 onSortChange={setSortBy}
                 onGridColsChange={setGridCols}
                 onToggleWishlist={handleToggleWishlist}
                 onQuickAdd={handleAddToBag}
-                onOpenDetail={setSelectedProduct}
+                onOpenDetail={handleInspectProduct}
               />
             )
           );
@@ -649,7 +719,7 @@ export default function App() {
                 leftFilm={poolLeft}
                 rightFilm={poolRight}
                 siteConfig={siteConfig}
-                onOpenProduct={setSelectedProduct}
+                onOpenProduct={handleInspectProduct}
                 onOpenTheater={handleOpenTheater}
               />
             )
@@ -665,7 +735,7 @@ export default function App() {
                 rightProduct={moodRight}
                 siteConfig={siteConfig}
                 onShopIntimates={(filter) => handleSelectNav(filter, 'collection')}
-                onOpenProduct={setSelectedProduct}
+                onOpenProduct={handleInspectProduct}
               />
             )
           );
@@ -678,7 +748,7 @@ export default function App() {
               <LookbookSection
                 featuredProducts={lookbookProducts}
                 siteConfig={siteConfig}
-                onOpenDetail={setSelectedProduct}
+                onOpenDetail={handleInspectProduct}
               />
             )
           );
@@ -735,7 +805,10 @@ export default function App() {
           onToggleAmbience={handleToggleAmbience}
           onSelectNav={handleSelectNav}
           onOpenSearch={() => setSearchOpen(true)}
-          onOpenBag={() => setBagOpen(true)}
+          onOpenBag={() => {
+            setBagInitialStep('bag');
+            setBagOpen(true);
+          }}
           onOpenAdmin={() => setAdminOpen(true)}
           onOpenBuilder={() => handleOpenVisualBuilder('hero')}
         />
@@ -755,9 +828,16 @@ export default function App() {
           />
         )}
 
+        <TrustStrip onOpenInfo={(topic) => setInfoTopic(topic)} />
+
         {renderBlocksAt('after-hero')}
 
         {siteConfig.sectionOrder.map((secId) => renderOrderedSection(secId))}
+
+        <RecentlyViewedStrip
+          products={recentlyViewedProducts}
+          onSelectProduct={handleInspectProduct}
+        />
       </main>
 
       {wrapEditable(
@@ -779,9 +859,11 @@ export default function App() {
         product={selectedProduct}
         relatedProducts={relatedProducts}
         isWishlisted={selectedProduct ? wishlist.includes(selectedProduct.id) : false}
+        contactEmail={siteConfig.contactEmail}
         onClose={() => setSelectedProduct(null)}
-        onSelectProduct={setSelectedProduct}
+        onSelectProduct={handleInspectProduct}
         onAddToBag={handleAddToBag}
+        onBuyNow={handleBuyNow}
         onToggleWishlist={handleToggleWishlist}
         onOpenSizeGuide={() => setInfoTopic('size-guide')}
         onPrevProduct={liveProducts.length > 1 ? () => handleStepProduct(-1) : undefined}
@@ -790,12 +872,14 @@ export default function App() {
 
       <BagDrawer
         open={bagOpen}
+        initialStep={bagInitialStep}
         items={cart}
         products={allProducts}
         siteConfig={siteConfig}
         onClose={() => setBagOpen(false)}
         onUpdateQty={handleUpdateQty}
         onRemoveItem={handleRemoveItem}
+        onQuickAdd={handleAddToBag}
         onCompleteOrder={handleCompleteOrder}
         recentOrder={recentOrder}
       />
@@ -806,7 +890,7 @@ export default function App() {
         products={liveProducts}
         onQueryChange={setSearchQuery}
         onClose={() => setSearchOpen(false)}
-        onSelectProduct={setSelectedProduct}
+        onSelectProduct={handleInspectProduct}
       />
 
       <InfoModal topic={infoTopic} siteConfig={siteConfig} onClose={() => setInfoTopic(null)} />
@@ -865,6 +949,28 @@ export default function App() {
       />
 
       {!ageVerified && <AgeGate siteConfig={siteConfig} onConfirm={handleConfirmAge} />}
+
+      {/* Floating Quick-Bag button when shopper has items ready to check out */}
+      {ageVerified &&
+        cartCount > 0 &&
+        !bagOpen &&
+        !adminOpen &&
+        !builderOpen &&
+        !theaterOpen &&
+        !selectedProduct && (
+          <button
+            type="button"
+            onClick={() => {
+              setBagInitialStep('bag');
+              setBagOpen(true);
+            }}
+            aria-label={`Open shopping bag with ${cartCount} items`}
+            className="crimson-glow-btn fixed bottom-5 right-5 z-[60] h-12 px-5 bg-[#A8162C] hover:bg-[#D6203C] border border-[#D4B276]/65 text-[#F5EFE8] text-[12px] font-medium tracking-[0.1em] uppercase inline-flex items-center gap-2.5 shadow-2xl cursor-pointer transition-colors"
+          >
+            <ShoppingBag className="w-4 h-4 text-[#D4B276]" />
+            <span className="tabular-nums">Checkout ({cartCount})</span>
+          </button>
+        )}
 
       {/* Quiet toast notification */}
       {toast && (

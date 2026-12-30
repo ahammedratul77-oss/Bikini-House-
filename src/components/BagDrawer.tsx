@@ -1,36 +1,63 @@
-import { useState } from 'react';
-import { ArrowLeft, CheckCircle2, Minus, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  Copy,
+  Mail,
+  Minus,
+  Plus,
+  Tag,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { FLAT_SHIPPING_FEE, FREE_SHIPPING_THRESHOLD } from '../data/products';
 import type { CartItem, OrderRecord, Product, SiteConfig } from '../types';
 
 interface BagDrawerProps {
   open: boolean;
+  initialStep?: 'bag' | 'checkout';
   items: CartItem[];
   products: Product[];
   siteConfig?: SiteConfig;
   onClose: () => void;
   onUpdateQty: (productId: string, size: string, delta: number) => void;
   onRemoveItem: (productId: string, size: string) => void;
+  onQuickAdd: (product: Product, size: string) => void;
   onCompleteOrder: (order: OrderRecord) => void;
   recentOrder: OrderRecord | null;
 }
 
 type DrawerStep = 'bag' | 'checkout' | 'confirmed';
 
+const PROMO_CODES: Record<string, { percent: number; minSubtotal: number; label: string }> = {
+  VIP10: { percent: 10, minSubtotal: 0, label: '10% off your order' },
+  MIDNIGHT15: { percent: 15, minSubtotal: 150, label: '15% off orders $150+' },
+  HOUSE20: { percent: 20, minSubtotal: 250, label: '20% off orders $250+' },
+};
+
 export function BagDrawer({
   open,
+  initialStep = 'bag',
   items,
   products,
   siteConfig,
   onClose,
   onUpdateQty,
   onRemoveItem,
+  onQuickAdd,
   onCompleteOrder,
   recentOrder,
 }: BagDrawerProps) {
-  const [step, setStep] = useState<DrawerStep>('bag');
+  const [step, setStep] = useState<DrawerStep>(initialStep);
   const [paymentMethod, setPaymentMethod] = useState<OrderRecord['paymentMethod']>('COD');
   const [paymentRef, setPaymentRef] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<string>('');
+  const [promoMessage, setPromoMessage] = useState<string>('');
+  const [promoError, setPromoError] = useState<string>('');
+  const [copiedOrder, setCopiedOrder] = useState(false);
+
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -40,19 +67,77 @@ export function BagDrawer({
   const [formError, setFormError] = useState('');
   const [placedOrder, setPlacedOrder] = useState<OrderRecord | null>(null);
 
+  useEffect(() => {
+    if (open) {
+      setStep(initialStep);
+      setCopiedOrder(false);
+    }
+  }, [open, initialStep]);
+
+  const enriched = useMemo(
+    () =>
+      items
+        .map((item) => {
+          const product = products.find((p) => p.id === item.productId);
+          return product ? { ...item, product } : null;
+        })
+        .filter((entry): entry is CartItem & { product: Product } => entry !== null),
+    [items, products]
+  );
+
+  const upsellProducts = useMemo(() => {
+    const inBag = new Set(items.map((i) => i.productId));
+    return products
+      .filter((p) => !inBag.has(p.id))
+      .sort((a, b) => a.price - b.price)
+      .slice(0, 2);
+  }, [items, products]);
+
   if (!open) return null;
 
-  const enriched = items
-    .map((item) => {
-      const product = products.find((p) => p.id === item.productId);
-      return product ? { ...item, product } : null;
-    })
-    .filter((entry): entry is CartItem & { product: Product } => entry !== null);
-
   const subtotal = enriched.reduce((sum, entry) => sum + entry.product.price * entry.quantity, 0);
-  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const shipping = enriched.length === 0 ? 0 : subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
-  const total = subtotal + shipping;
+  const promoRule = appliedPromo ? PROMO_CODES[appliedPromo] : undefined;
+  const discount =
+    promoRule && subtotal >= promoRule.minSubtotal
+      ? Math.round((subtotal * promoRule.percent) / 100)
+      : 0;
+  const discountedSubtotal = Math.max(0, subtotal - discount);
+  const freeShippingRemaining = Math.max(0, FREE_SHIPPING_THRESHOLD - discountedSubtotal);
+  const shipping =
+    enriched.length === 0 ? 0 : discountedSubtotal >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
+  const total = discountedSubtotal + shipping;
+
+  const contactEmail = siteConfig?.contactEmail || 'ahammedratul77@gmail.com';
+
+  const handleApplyPromo = () => {
+    const code = promoInput.trim().toUpperCase();
+    setPromoError('');
+    setPromoMessage('');
+    if (!code) {
+      setPromoError('Enter a promo code (e.g. VIP10).');
+      return;
+    }
+    const rule = PROMO_CODES[code];
+    if (!rule) {
+      setAppliedPromo('');
+      setPromoError('Invalid code. Try VIP10, MIDNIGHT15, or HOUSE20.');
+      return;
+    }
+    if (subtotal < rule.minSubtotal) {
+      setAppliedPromo('');
+      setPromoError(`${code} requires a subtotal of $${rule.minSubtotal}+.`);
+      return;
+    }
+    setAppliedPromo(code);
+    setPromoMessage(`${code} applied — ${rule.label}`);
+  };
+
+  const handleRemovePromo = () => {
+    setAppliedPromo('');
+    setPromoInput('');
+    setPromoMessage('');
+    setPromoError('');
+  };
 
   const handleClose = () => {
     if (step === 'confirmed') setStep('bag');
@@ -83,6 +168,8 @@ export function BagDrawer({
         color: entry.product.color,
       })),
       subtotal,
+      discount: discount > 0 ? discount : undefined,
+      promoCode: discount > 0 ? appliedPromo : undefined,
       shipping,
       total,
       paymentMethod,
@@ -99,10 +186,42 @@ export function BagDrawer({
     setPlacedOrder(order);
     onCompleteOrder(order);
     setPaymentRef('');
+    setAppliedPromo('');
+    setPromoInput('');
+    setPromoMessage('');
+    setPromoError('');
     setStep('confirmed');
   };
 
   const activeOrder = placedOrder ?? recentOrder;
+
+  const formatOrderText = (order: OrderRecord) => {
+    const lines = [
+      `BIKINI HOUSE Order #${order.orderNumber} (${order.createdAt})`,
+      `Customer: ${order.customer.fullName} | ${order.customer.phone}`,
+      order.customer.email ? `Email: ${order.customer.email}` : '',
+      `Address: ${order.customer.address}, ${order.customer.city} ${order.customer.postalCode}`,
+      `Payment: ${order.paymentMethod}${order.paymentRef ? ` (Ref: ${order.paymentRef})` : ''}`,
+      '',
+      'Items:',
+      ...order.items.map(
+        (it) => `- ${it.quantity}x ${it.name} (${it.size}, ${it.color}) — $${it.price * it.quantity}`
+      ),
+      '',
+      `Subtotal: $${order.subtotal}`,
+      order.discount ? `Discount (${order.promoCode}): -$${order.discount}` : '',
+      `Shipping: ${order.shipping === 0 ? 'Complimentary' : `$${order.shipping}`}`,
+      `Total: $${order.total}`,
+    ];
+    return lines.filter(Boolean).join('\n');
+  };
+
+  const handleCopyOrder = () => {
+    if (!activeOrder) return;
+    void navigator.clipboard?.writeText(formatOrderText(activeOrder));
+    setCopiedOrder(true);
+    window.setTimeout(() => setCopiedOrder(false), 2200);
+  };
 
   return (
     <div
@@ -182,6 +301,7 @@ export function BagDrawer({
                   </button>
                 </div>
               ) : (
+                <>
                 <ul className="divide-y divide-white/10">
                   {enriched.map(({ product, size, quantity }) => (
                     <li key={`${product.id}-${size}`} className="py-5 first:pt-0 flex gap-4">
@@ -245,6 +365,45 @@ export function BagDrawer({
                     </li>
                   ))}
                 </ul>
+
+                {upsellProducts.length > 0 && (
+                  <div className="mt-8 pt-6 border-t border-white/12">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-[#D4B276] mb-3">
+                      Complete the Look
+                    </p>
+                    <div className="space-y-3">
+                      {upsellProducts.map((up) => (
+                        <div
+                          key={up.id}
+                          className="flex items-center gap-3 p-2.5 bg-[#171013] border border-white/10"
+                        >
+                          <img
+                            src={up.image}
+                            alt={up.name}
+                            referrerPolicy="no-referrer"
+                            className="w-12 h-16 object-cover object-top shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[13px] font-medium text-[#F5EFE8] truncate">
+                              {up.name}
+                            </p>
+                            <p className="text-[11px] text-[#A69C93] tabular-nums">
+                              {up.color} · ${up.price}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onQuickAdd(up, up.sizes[1] ?? up.sizes[0])}
+                            className="h-8 px-3 bg-[#A8162C] hover:bg-[#D6203C] text-[11px] font-medium uppercase tracking-[0.08em] text-[#F5EFE8] shrink-0 cursor-pointer transition-colors"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
               )}
             </>
           )}
@@ -469,10 +628,36 @@ export function BagDrawer({
                     {activeOrder.customer.address}, {activeOrder.customer.city}
                   </span>
                 </div>
+                {activeOrder.discount && activeOrder.discount > 0 && (
+                  <div className="flex justify-between text-[#D4B276]">
+                    <span>Discount ({activeOrder.promoCode})</span>
+                    <span className="tabular-nums">−${activeOrder.discount}</span>
+                  </div>
+                )}
                 <div className="flex justify-between font-medium text-[15px] pt-2 border-t border-white/12">
                   <span>Total</span>
                   <span className="tabular-nums">${activeOrder.total}</span>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={handleCopyOrder}
+                  className="h-10 px-3 bg-[#181013] hover:border-[#D4B276] border border-white/15 text-[12px] text-[#F5EFE8] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  {copiedOrder ? <Check className="w-3.5 h-3.5 text-[#D4B276]" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copiedOrder ? 'Copied Details' : 'Copy Order'}
+                </button>
+                <a
+                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(
+                    `Order #${activeOrder.orderNumber} — ${activeOrder.customer.fullName}`
+                  )}&body=${encodeURIComponent(formatOrderText(activeOrder))}`}
+                  className="h-10 px-3 bg-[#A8162C]/25 hover:bg-[#A8162C] border border-[#A8162C]/60 text-[12px] text-[#F5EFE8] inline-flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#D4B276]" />
+                  Email to Concierge
+                </a>
               </div>
             </div>
           )}
@@ -480,11 +665,55 @@ export function BagDrawer({
 
         {(step === 'bag' && enriched.length > 0) && (
           <div className="px-6 py-5 border-t border-white/12 bg-[#0D0B0B] shrink-0 space-y-3">
+            {/* Promo code input */}
+            <div className="space-y-1.5">
+              {appliedPromo ? (
+                <div className="flex items-center justify-between px-3 py-2 bg-[#1A1013] border border-[#D4B276]/45 text-[12px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#D4B276]">
+                    <Tag className="w-3.5 h-3.5" />
+                    {promoMessage || `${appliedPromo} applied`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleRemovePromo}
+                    className="text-[11px] text-[#A69C93] hover:text-[#FF4260] cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={promoInput}
+                    onChange={(e) => setPromoInput(e.target.value)}
+                    placeholder="Promo code (try VIP10)"
+                    aria-label="Promo code"
+                    className="flex-1 h-9 px-3 bg-[#181013] border border-white/15 text-[12px] text-[#F5EFE8] uppercase placeholder:normal-case placeholder:text-[#A69C93]/70 focus:border-[#D4B276]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyPromo}
+                    className="h-9 px-4 border border-[#D4B276]/55 hover:bg-[#D4B276] hover:text-[#0A0909] text-[#D4B276] text-[11px] font-medium uppercase tracking-[0.08em] transition-colors cursor-pointer"
+                  >
+                    Apply
+                  </button>
+                </div>
+              )}
+              {promoError && <p className="text-[11px] text-[#FF4260]">{promoError}</p>}
+            </div>
+
             <div className="space-y-1.5 text-[13px]">
               <div className="flex justify-between text-[#A69C93]">
                 <span>Subtotal</span>
                 <span className="tabular-nums text-[#F5EFE8]">${subtotal}</span>
               </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-[#D4B276]">
+                  <span>Discount ({appliedPromo})</span>
+                  <span className="tabular-nums">−${discount}</span>
+                </div>
+              )}
               <div className="flex justify-between text-[#A69C93]">
                 <span>Express Shipping</span>
                 <span className="tabular-nums text-[#F5EFE8]">{shipping === 0 ? 'Complimentary' : `$${shipping}`}</span>
@@ -497,7 +726,7 @@ export function BagDrawer({
             <button
               type="button"
               onClick={() => setStep('checkout')}
-              className="w-full h-12 bg-[#9E1B28] hover:bg-[#C12B3A] text-[#F5EFE8] text-[13px] font-medium tracking-[0.06em] uppercase transition-colors cursor-pointer"
+              className="crimson-glow-btn w-full h-12 bg-[#A8162C] hover:bg-[#D6203C] text-[#F5EFE8] text-[13px] font-medium tracking-[0.08em] uppercase transition-colors cursor-pointer"
             >
               Proceed to Checkout
             </button>
@@ -505,7 +734,13 @@ export function BagDrawer({
         )}
 
         {step === 'checkout' && (
-          <div className="px-6 py-5 border-t border-white/12 bg-[#0D0B0B] shrink-0 space-y-3">
+          <div className="px-6 py-5 border-t border-white/12 bg-[#0D0B0B] shrink-0 space-y-2.5">
+            {discount > 0 && (
+              <div className="flex justify-between text-[12px] text-[#D4B276]">
+                <span>Promo Savings ({appliedPromo})</span>
+                <span className="tabular-nums">−${discount}</span>
+              </div>
+            )}
             <div className="flex justify-between text-[15px] font-medium">
               <span>Order Total ({paymentMethod})</span>
               <span className="tabular-nums">${total}</span>
@@ -513,10 +748,13 @@ export function BagDrawer({
             <button
               type="submit"
               form="checkout-form"
-              className="w-full h-12 bg-[#9E1B28] hover:bg-[#C12B3A] text-[#F5EFE8] text-[13px] font-medium tracking-[0.06em] uppercase transition-colors cursor-pointer"
+              className="crimson-glow-btn w-full h-12 bg-[#A8162C] hover:bg-[#D6203C] text-[#F5EFE8] text-[13px] font-medium tracking-[0.08em] uppercase transition-colors cursor-pointer"
             >
               Place Order — ${total}
             </button>
+            <p className="text-[11px] text-center text-[#A69C93]">
+              Discreet matte parcel · Private &ldquo;BH Atelier&rdquo; billing
+            </p>
           </div>
         )}
 

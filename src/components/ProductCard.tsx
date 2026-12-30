@@ -116,9 +116,23 @@ export function ProductCard({
           />
         </button>
 
-        {/* Smoked-glass quick-size hover strip */}
-        <div className="absolute inset-x-0 bottom-0 p-2.5 bg-[#0A0909]/92 backdrop-blur-md border-t border-white/15 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-200 ease-out">
-          <p className="text-[10px] text-[#C9A96E] tracking-[0.12em] uppercase text-center mb-1.5">
+        {/* Subtle mobile quick-add button (visible on touch viewports without hover) */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onQuickAdd(product, product.sizes[1] ?? product.sizes[0]);
+          }}
+          aria-label={`Quick add ${product.name}`}
+          className="lg:hidden absolute bottom-2.5 right-2.5 h-9 px-3 bg-[#0A0909]/85 hover:bg-[#A8162C] border border-[#D4B276]/55 text-[#F5EFE8] text-[11px] font-medium uppercase tracking-[0.08em] inline-flex items-center gap-1.5 backdrop-blur-sm transition-colors cursor-pointer"
+        >
+          <ShoppingBag className="w-3.5 h-3.5 text-[#D4B276]" />
+          <span>Add</span>
+        </button>
+
+        {/* Smoked-glass quick-size hover strip (desktop) */}
+        <div className="hidden lg:block absolute inset-x-0 bottom-0 p-2.5 bg-[#0A0507]/94 backdrop-blur-md border-t border-[#D4B276]/30 translate-y-full group-hover:translate-y-0 group-focus-within:translate-y-0 transition-transform duration-200 ease-out">
+          <p className="text-[10px] text-[#D4B276] tracking-[0.14em] uppercase text-center mb-1.5">
             Quick Add Size
           </p>
           <div className="flex items-center justify-center gap-1 flex-wrap">
@@ -127,7 +141,7 @@ export function ProductCard({
                 key={size}
                 type="button"
                 onClick={() => onQuickAdd(product, size)}
-                className="min-w-[36px] px-2 py-1.5 text-[11px] font-medium text-[#F5EFE8] bg-white/5 hover:bg-[#9E1B28] border border-white/15 hover:border-[#9E1B28] transition-colors tabular-nums cursor-pointer"
+                className="min-w-[36px] px-2 py-1.5 text-[11px] font-medium text-[#F5EFE8] bg-white/5 hover:bg-[#A8162C] border border-white/15 hover:border-[#D4B276]/70 transition-colors tabular-nums cursor-pointer"
               >
                 {size}
               </button>
@@ -139,13 +153,16 @@ export function ProductCard({
       {/* Aligned metadata footer */}
       <div className="pt-3.5 flex flex-col flex-1 justify-between gap-2">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.1em] text-[#A69C93]">
-            {product.category}
-          </p>
+          <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-[0.1em] text-[#A69C93]">
+            <span className="truncate">{product.category}</span>
+            {product.tag === 'Limited' && (
+              <span className="text-[#FF4260] shrink-0 font-mono text-[10px]">Rare</span>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => onOpenDetail(product)}
-            className="text-left mt-1 text-[15px] font-medium text-[#F5EFE8] hover:text-[#C9A96E] transition-colors leading-snug cursor-pointer"
+            className="text-left mt-1 text-[15px] font-medium text-[#F5EFE8] hover:text-[#D4B276] transition-colors leading-snug cursor-pointer"
           >
             {product.name}
           </button>

@@ -58,6 +58,8 @@ export interface OrderRecord {
     color: string;
   }[];
   subtotal: number;
+  discount?: number;
+  promoCode?: string;
   shipping: number;
   total: number;
   paymentMethod: 'COD' | 'BKASH' | 'NAGAD' | 'ROCKET' | 'CARD';
